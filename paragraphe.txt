@@ -1,0 +1,14 @@
+Démarche (Partie 1) skakri bouchra g3 232331513410
+
+Dans ce problème, la tête du disque est une ressource unique : un seul thread peut l'utiliser à la fois.
+J'ai donc utilisé des variables globales pour représenter l'état du disque : k pour la piste où se trouve la tête, 
+libre qui vaut 1 si la tête est libre et 0 si elle est occupée, et un tableau attente[] où attente[p] est le nombre de threads qui attendent la piste p.
+Comme tous les threads modifient ces variables, je les ai protégées avec un mutex.
+
+Pour faire attendre les threads, j'ai pris un sémaphore par piste (sem_piste[p]), initialisé à 0. J'ai fait ce choix parce que l'énoncé demande de réveiller un thread d'une piste précise (la même piste, puis les pistes du dessus, puis celles du dessous), ce qui n'est pas possible avec un seul sémaphore.
+Dans acceder(p), si la tête est libre, le thread la prend directement (libre = 0 et k = p). 
+Sinon, il ajoute 1 à attente[p], libère le mutex et se bloque avec sem_wait. 
+Je fais le sem_wait après avoir libéré le mutex, sinon le thread s'endort en le gardant et les autres ne pourront plus entrer pour le réveiller.
+Dans liberer(), on cherche le prochain thread à réveiller dans l'ordre demandé : d'abord la piste k, ensuite les pistes de k+1 à n-1, puis de k-1 à 0. Quand on en trouve un, on fait attente[s]--,
+on met à jour k et on fait sem_post sur sa piste. Si personne n'attend, libre repasse à 1.
+Quand un thread en réveille un autre, libre reste à 0 : la tête passe directement au suivant. Comme ça, un nouveau thread qui arrive à ce moment ne peut pas doubler ceux qui attendent déjà.
